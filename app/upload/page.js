@@ -356,7 +356,7 @@ export default function UploadPage() {
   const [sortBy, setSortBy] = useState("avg_asc");
   const [deepDiveResults, setDeepDiveResults] = useState({});
   const [deepDiving, setDeepDiving] = useState({});
-  const [step, setStep] = useState("upload");
+  const [step, setStep] = useState("client");
 
   useEffect(() => { fetchClients(); }, []);
 
@@ -404,7 +404,7 @@ export default function UploadPage() {
         setGroupBy(defaultCol);
         setStats(computeLocationStats(parsed, defaultCol));
       }
-      setStep("dashboard");
+      setStep("overview");
     };
     reader.readAsText(f);
   }
@@ -464,19 +464,63 @@ export default function UploadPage() {
 
       <main style={{ maxWidth:1100, margin:"0 auto", padding:"40px 24px 80px", fontFamily:"'Geist', sans-serif" }}>
 
+        {/* ── Step 1: Tag to client ── */}
+        {step==="client" && (
+          <div style={{ maxWidth:520, margin:"0 auto", paddingTop:48 }}>
+            <div style={{ fontFamily:"'Geist Mono', monospace", fontSize:11, color:C.blue, textTransform:"uppercase", letterSpacing:"0.1em", marginBottom:10 }}>Step 1 of 2</div>
+            <h1 style={{ fontFamily:"'Libre Baskerville', serif", fontSize:30, fontWeight:700, color:C.textPrimary, letterSpacing:"-0.02em", marginBottom:8 }}>Which client is this for?</h1>
+            <p style={{ fontSize:15, color:C.textSecondary, lineHeight:1.7, marginBottom:32 }}>Tag this upload to a client so the data flows into their dashboard.</p>
+
+            <div style={{ display:"flex", flexDirection:"column", gap:10, marginBottom:24 }}>
+              {clients.map(c=>(
+                <button key={c.id} onClick={()=>setSelectedClientId(c.id===selectedClientId?"":c.id)}
+                  style={{ padding:"14px 20px", background: c.id===selectedClientId ? "#eff6ff" : "white", border:`2px solid ${c.id===selectedClientId ? C.blue : C.border}`, borderRadius:10, cursor:"pointer", fontFamily:"'Geist', sans-serif", fontSize:14, fontWeight:600, color: c.id===selectedClientId ? C.blue : C.textPrimary, textAlign:"left", display:"flex", justifyContent:"space-between", alignItems:"center" }}>
+                  <span>{c.name}</span>
+                  {c.id===selectedClientId && <span style={{ fontSize:16 }}>✓</span>}
+                </button>
+              ))}
+            </div>
+
+            {!showNewClient ? (
+              <button onClick={()=>setShowNewClient(true)} style={{ width:"100%", padding:"12px 20px", background:"transparent", border:`1px dashed ${C.border}`, borderRadius:10, cursor:"pointer", fontFamily:"'Geist', sans-serif", fontSize:13, color:C.textDim, marginBottom:32 }}>
+                ＋ Create new client
+              </button>
+            ) : (
+              <div style={{ display:"flex", gap:8, marginBottom:32 }}>
+                <input autoFocus value={newClientName} onChange={e=>setNewClientName(e.target.value)}
+                  onKeyDown={e=>{ if(e.key==="Enter") createClient(); if(e.key==="Escape"){setShowNewClient(false);setNewClientName("");} }}
+                  placeholder="Client name..." style={{ flex:1, padding:"10px 14px", borderRadius:8, border:`1px solid ${C.blue}`, background:"white", color:C.textPrimary, fontSize:13, fontFamily:"'Geist', sans-serif", outline:"none" }} />
+                <button onClick={createClient} disabled={creatingClient||!newClientName.trim()} style={{ padding:"10px 18px", borderRadius:8, background:C.blue, color:"white", border:"none", fontSize:13, fontWeight:600, cursor:"pointer" }}>{creatingClient?"...":"Save"}</button>
+                <button onClick={()=>{setShowNewClient(false);setNewClientName("");}} style={{ padding:"10px 12px", borderRadius:8, background:"transparent", color:C.textDim, border:`1px solid ${C.border}`, fontSize:13, cursor:"pointer" }}>✕</button>
+              </div>
+            )}
+
+            <div style={{ display:"flex", gap:10 }}>
+              <button onClick={()=>setStep("upload")} disabled={!selectedClientId} style={{ flex:1, padding:"13px 0", background: selectedClientId ? "#1a1a1a" : "#e8e8e5", color: selectedClientId ? "white" : C.textDim, border:"none", borderRadius:10, fontSize:14, fontWeight:600, cursor: selectedClientId ? "pointer" : "not-allowed", fontFamily:"'Geist', sans-serif" }}>
+                Continue → Upload CSV
+              </button>
+              {!selectedClientId && <p style={{ fontSize:12, color:C.textDim, marginTop:8, textAlign:"center" }}></p>}
+            </div>
+            {!selectedClientId && <p style={{ fontSize:12, color:C.textDim, marginTop:10, textAlign:"center" }}>Select or create a client to continue</p>}
+          </div>
+        )}
+
+        {/* ── Step 2: Upload ── */}
         {step==="upload" && (
           <>
-            <div style={{ marginBottom:32 }}>
-              <div style={{ fontFamily:"'Geist Mono', monospace", fontSize:11, color:C.blue, textTransform:"uppercase", letterSpacing:"0.1em", marginBottom:10 }}>CSV Upload</div>
-              <h1 style={{ fontFamily:"'Libre Baskerville', serif", fontSize:30, fontWeight:700, color:C.textPrimary, letterSpacing:"-0.02em", marginBottom:8 }}>Upload any review CSV</h1>
-              <p style={{ fontSize:15, color:C.textSecondary, lineHeight:1.7, maxWidth:560 }}>Drop a raw reviews file for an instant location dashboard, or drop an analyses export to aggregate your intelligence across all sources.</p>
+            <div style={{ display:"flex", alignItems:"center", gap:12, marginBottom:32 }}>
+              <button onClick={()=>setStep("client")} style={{ padding:"6px 12px", border:`1px solid ${C.border}`, borderRadius:8, background:"white", color:C.textSecondary, fontSize:12, cursor:"pointer", fontFamily:"'Geist', sans-serif" }}>← Back</button>
+              <div>
+                <div style={{ fontFamily:"'Geist Mono', monospace", fontSize:11, color:C.blue, textTransform:"uppercase", letterSpacing:"0.1em", marginBottom:2 }}>Step 2 of 2 · {clients.find(c=>c.id===selectedClientId)?.name}</div>
+                <h1 style={{ fontFamily:"'Libre Baskerville', serif", fontSize:26, fontWeight:700, color:C.textPrimary, letterSpacing:"-0.02em" }}>Upload your review CSV</h1>
+              </div>
             </div>
             <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:16, marginBottom:32 }}>
               {[
-                { icon:"", title:"Raw reviews CSV", desc:"BirdEye, Podium, Google export. Instant dashboard grouped by any column.", tags:["Review Rating","Review Comment","Location","Region"] },
-                { icon:"", title:"Analyses export", desc:"Your Supabase analyses table. Aggregate themes, pain points, competitors across all runs.", tags:["overall_sentiment","sentiment_score","themes","pain_points"] },
+                { title:"Raw reviews CSV", desc:"BirdEye, Podium, Google export. Instant dashboard grouped by any column.", tags:["Review Rating","Review Comment","Location","Region"] },
+                { title:"Analyses export", desc:"Your Supabase analyses table. Aggregate themes, pain points, competitors across all runs.", tags:["overall_sentiment","sentiment_score","themes","pain_points"] },
               ].map(card=>(
-                <div key={card.title} style={{ padding:20, background:C.bgCard, border:`1px solid ${C.border}`, borderRadius:12, boxShadow:"0 1px 3px rgba(0,0,0,0.04)" }}>
+                <div key={card.title} style={{ padding:20, background:C.bgCard, border:`1px solid ${C.border}`, borderRadius:12 }}>
                   <div style={{ fontWeight:700, fontSize:14, color:C.textPrimary, marginBottom:6 }}>{card.title}</div>
                   <div style={{ fontSize:13, color:C.textSecondary, lineHeight:1.6, marginBottom:12 }}>{card.desc}</div>
                   <div style={{ display:"flex", gap:6, flexWrap:"wrap" }}>
@@ -493,7 +537,7 @@ export default function UploadPage() {
           </>
         )}
 
-        {step==="dashboard" && fileType==="analyses" && (
+        {step==="analyses" && fileType==="analyses" && (
           <>
             <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:24, gap:8 }}>
               <a href={`/dashboard${selectedClientId ? `?client_id=${selectedClientId}` : ""}`} style={{ display:"flex", alignItems:"center", gap:10, padding:"9px 18px", background:"#1a1a1a", borderRadius:9, textDecoration:"none" }}>
@@ -505,42 +549,28 @@ export default function UploadPage() {
           </>
         )}
 
-        {step==="dashboard" && (fileType==="reviews"||fileType==="generic") && (
+        {step==="overview" && (fileType==="reviews"||fileType==="generic") && (
           <>
+            {(() => { const deepDiveCount = Object.keys(deepDiveResults).length; return (
             <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:24, flexWrap:"wrap", gap:12 }}>
-              <div>
-                <h1 style={{ fontFamily:"'Libre Baskerville', serif", fontSize:26, fontWeight:700, color:C.textPrimary, letterSpacing:"-0.02em", margin:0 }}>{file?.name}</h1>
-                <div style={{ fontSize:12, color:C.textDim, fontFamily:"'Geist Mono', monospace", marginTop:4 }}>{totalReviews.toLocaleString()} reviews - {stats.length} groups - avg {overallAvg} stars</div>
-              </div>
-              <div style={{ display:"flex", gap:8 }}>
-                <div style={{ display:"flex", gap:6, alignItems:"center" }}>
-                  {!showNewClient ? (
-                    <select
-                      value={selectedClientId}
-                      onChange={(e) => {
-                        if (e.target.value === "__new__") { setShowNewClient(true); setSelectedClientId(""); }
-                        else setSelectedClientId(e.target.value);
-                      }}
-                      style={{ padding:"7px 10px", borderRadius:8, border:`1px solid ${C.border}`, background:"white", color: selectedClientId ? C.textPrimary : C.textDim, fontSize:12, fontFamily:"'Geist', sans-serif", outline:"none", cursor:"pointer" }}
-                    >
-                      <option value="">Tag to client...</option>
-                      {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-                      <option value="__new__">＋ New client</option>
-                    </select>
-                  ) : (
-                    <div style={{ display:"flex", gap:4 }}>
-                      <input autoFocus value={newClientName} onChange={e=>setNewClientName(e.target.value)}
-                        onKeyDown={e=>{ if(e.key==="Enter") createClient(); if(e.key==="Escape"){setShowNewClient(false);setNewClientName("");} }}
-                        placeholder="Client name..." style={{ padding:"7px 10px", borderRadius:8, border:`1px solid ${C.blue}`, background:"white", color:C.textPrimary, fontSize:12, fontFamily:"'Geist', sans-serif", outline:"none", width:150 }} />
-                      <button onClick={createClient} disabled={creatingClient||!newClientName.trim()} style={{ padding:"7px 12px", borderRadius:8, background:C.blue, color:"white", border:"none", fontSize:12, cursor:"pointer" }}>{creatingClient?"...":"Save"}</button>
-                      <button onClick={()=>{setShowNewClient(false);setNewClientName("");}} style={{ padding:"7px 8px", borderRadius:8, background:"transparent", color:C.textDim, border:`1px solid ${C.border}`, fontSize:12, cursor:"pointer" }}>✕</button>
-                    </div>
-                  )}
+              <div style={{ display:"flex", alignItems:"center", gap:12 }}>
+                <button onClick={()=>setStep("upload")} style={{ padding:"6px 12px", border:`1px solid ${C.border}`, borderRadius:8, background:"white", color:C.textSecondary, fontSize:12, cursor:"pointer", fontFamily:"'Geist', sans-serif" }}>← Back</button>
+                <div>
+                  <div style={{ fontFamily:"'Geist Mono', monospace", fontSize:11, color:C.blue, textTransform:"uppercase", letterSpacing:"0.06em" }}>{clients.find(c=>c.id===selectedClientId)?.name}</div>
+                  <h1 style={{ fontFamily:"'Libre Baskerville', serif", fontSize:22, fontWeight:700, color:C.textPrimary, letterSpacing:"-0.02em", margin:0 }}>{file?.name}</h1>
+                  <div style={{ fontSize:12, color:C.textDim, fontFamily:"'Geist Mono', monospace", marginTop:2 }}>{totalReviews.toLocaleString()} reviews · {stats.length} groups · avg {overallAvg}★ · {deepDiveCount} AI {deepDiveCount===1?"analysis":"analyses"} run</div>
                 </div>
-                <a href={`/dashboard${selectedClientId ? `?client_id=${selectedClientId}` : ""}`} style={{ padding:"7px 16px", background:"#1a1a1a", borderRadius:8, color:"white", fontSize:12, fontWeight:600, textDecoration:"none", fontFamily:"'Geist', sans-serif", whiteSpace:"nowrap" }}>View Dashboard →</a>
-                <button onClick={()=>{setStep("upload");setRows([]);setStats([]);setFile(null);}} style={{ padding:"7px 14px", border:`1px solid ${C.border}`, borderRadius:8, background:"white", color:C.textSecondary, fontSize:12, cursor:"pointer", fontFamily:"'Geist', sans-serif" }}>New file</button>
+              </div>
+              <div style={{ display:"flex", gap:8, alignItems:"center" }}>
+                {deepDiveCount > 0 ? (
+                  <a href={`/dashboard?client_id=${selectedClientId}`} style={{ padding:"9px 18px", background:"#1a1a1a", borderRadius:8, color:"white", fontSize:13, fontWeight:600, textDecoration:"none", fontFamily:"'Geist', sans-serif", whiteSpace:"nowrap" }}>View Dashboard →</a>
+                ) : (
+                  <div style={{ padding:"9px 18px", background:C.bgMuted, border:`1px solid ${C.border}`, borderRadius:8, color:C.textDim, fontSize:12, fontFamily:"'Geist', sans-serif" }}>Run an AI Analysis to unlock dashboard</div>
+                )}
+                <button onClick={()=>{setStep("client");setRows([]);setStats([]);setFile(null);setDeepDiveResults({});}} style={{ padding:"7px 14px", border:`1px solid ${C.border}`, borderRadius:8, background:"white", color:C.textSecondary, fontSize:12, cursor:"pointer", fontFamily:"'Geist', sans-serif" }}>New file</button>
               </div>
             </div>
+            );})()}
 
             <div style={{ display:"grid", gridTemplateColumns:"repeat(4, 1fr)", gap:12, marginBottom:24 }}>
               {[
