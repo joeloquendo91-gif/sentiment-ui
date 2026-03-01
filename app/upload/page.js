@@ -418,7 +418,7 @@ export default function UploadPage() {
     setDeepDiving(prev=>({...prev,[loc.name]:true}));
     const reviewText = loc.comments.map(c=>`Rating: ${c.rating}/5 | ${c.text}`).join("\n\n").slice(0,12000);
     try {
-      const res = await fetch("/api/analyze-text", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({ text:reviewText, label:loc.name, source:`csv_${groupBy}`, reviewCount:loc.commentCount, client_id: selectedClientId || undefined }) });
+      const res = await fetch("/api/analyze-text", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({ text:reviewText, label:loc.name, source: loc.topSource || `csv_${groupBy}`, reviewCount:loc.commentCount, client_id: selectedClientId || undefined }) });
       const data = await res.json();
       setDeepDiveResults(prev=>({...prev,[loc.name]:data}));
     } catch(err) { console.error(err); }

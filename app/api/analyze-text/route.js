@@ -1,4 +1,3 @@
-//v2
 export const maxDuration = 60;
 
 import Anthropic from "@anthropic-ai/sdk";
@@ -65,6 +64,7 @@ export async function POST(request) {
       source_type: source || "csv_upload",
       project_name: project_name || "default",
       raw_text: text.slice(0, 50000),
+      review_count: reviewCount || null,
       ...analysis,
     };
     if (client_id) insertData.client_id = client_id;

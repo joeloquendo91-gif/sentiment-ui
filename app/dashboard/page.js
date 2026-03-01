@@ -285,19 +285,26 @@ function DashboardInner() {
         ) : (
           <>
             {/* ── KPIs ── */}
-            <div style={{ display:"grid", gridTemplateColumns:"repeat(4,1fr)", gap:14, marginBottom:32 }}>
-              {[
-                { label:"Avg Sentiment Score", value:avgScore+"/10", color:parseFloat(avgScore)>=7?"#16a34a":parseFloat(avgScore)>=5?"#d97706":"#dc2626" },
-                { label:"Positive", value:sentimentCounts.positive, color:"#16a34a" },
-                { label:"Mixed / Neutral", value:(sentimentCounts.mixed||0)+(sentimentCounts.neutral||0), color:"#d97706" },
-                { label:"Negative", value:sentimentCounts.negative, color:"#dc2626" },
-              ].map(kpi=>(
-                <Card key={kpi.label} style={{ textAlign:"center" }}>
-                  <div style={{ fontFamily:"'Libre Baskerville', serif", fontSize:28, fontWeight:700, color:kpi.color, lineHeight:1 }}>{kpi.value}</div>
-                  <div style={{ fontSize:11, color:C.textDim, marginTop:6, fontFamily:"'Geist Mono', monospace", textTransform:"uppercase", letterSpacing:"0.05em" }}>{kpi.label}</div>
-                </Card>
-              ))}
-            </div>
+            {(() => {
+              const totalReviews = clientAnalyses.reduce((s,a) => s + (a.review_count || 1), 0);
+              const negativeSources = clientAnalyses.filter(a=>a.overall_sentiment==="negative").length;
+              const positiveSources = clientAnalyses.filter(a=>a.overall_sentiment==="positive").length;
+              return (
+                <div style={{ display:"grid", gridTemplateColumns:"repeat(4,1fr)", gap:14, marginBottom:32 }}>
+                  {[
+                    { label:"Avg Sentiment Score", value:avgScore+"/10", color:parseFloat(avgScore)>=7?"#16a34a":parseFloat(avgScore)>=5?"#d97706":"#dc2626" },
+                    { label:"Total Reviews", value:totalReviews.toLocaleString(), color:C.blue },
+                    { label:"Sources Analyzed", value:clientAnalyses.length, color:"#6b7280" },
+                    { label:"Negative Sources", value:negativeSources, color:negativeSources===0?"#16a34a":"#dc2626" },
+                  ].map(kpi=>(
+                    <Card key={kpi.label} style={{ textAlign:"center" }}>
+                      <div style={{ fontFamily:"'Libre Baskerville', serif", fontSize:28, fontWeight:700, color:kpi.color, lineHeight:1 }}>{kpi.value}</div>
+                      <div style={{ fontSize:11, color:C.textDim, marginTop:6, fontFamily:"'Geist Mono', monospace", textTransform:"uppercase", letterSpacing:"0.05em" }}>{kpi.label}</div>
+                    </Card>
+                  ))}
+                </div>
+              );
+            })()}
 
             {/* ── Sentiment + Platform ── */}
             <Section title="Sentiment Overview" subtitle="How patients feel across all analyzed sources">
