@@ -53,19 +53,24 @@ ${truncated}
 
 export async function POST(request) {
   try {
-    const { text, label, source, reviewCount, project_name } = await request.json();
+    const { text, label, source, reviewCount, project_name, client_id, competitor_id } = await request.json();
 
     if (!text) return Response.json({ error: "Text is required" }, { status: 400 });
 
     const analysis = await analyzeText(text, label);
 
     // Save to Supabase — use label as URL for tracking
-    const { error } = await supabase.from("analyses").insert({
+    const insertData = {
       url: `csv_upload:${label}`,
       source_type: source || "csv_upload",
       project_name: project_name || "default",
+      raw_text: text.slice(0, 50000),
       ...analysis,
-    });
+    };
+    if (client_id) insertData.client_id = client_id;
+    if (competitor_id) insertData.competitor_id = competitor_id;
+
+    const { error } = await supabase.from("analyses").insert(insertData);
 
     if (error) console.error("Supabase error:", error.message);
 
