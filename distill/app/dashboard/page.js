@@ -182,13 +182,7 @@ export default function Dashboard() {
   }
 
   function handleExportPDF() {
-    if (userTier === "free") {
-      setTierGateFeature("PDF export");
-      setShowTierGate(true);
-      return;
-    }
     setExporting(true);
-    // Small delay so the exporting state renders (hides the button spinner text) before print dialog
     setTimeout(() => {
       window.print();
       setExporting(false);
@@ -273,7 +267,6 @@ export default function Dashboard() {
                 className="flex items-center gap-1.5 px-3 py-2 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-xs font-medium transition-colors disabled:opacity-50"
               >
                 {exporting ? "…" : "↓ PDF"}
-                {userTier === "free" && <span className="opacity-50 ml-1">PRO</span>}
               </button>
             </>
           )}
