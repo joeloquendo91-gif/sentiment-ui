@@ -1,14 +1,15 @@
 @import "tailwindcss";
 
 :root {
-  --bg: #0a0a12;
-  --surface: #16162a;
-  --border: rgba(255,255,255,0.06);
+  --green-hero: #1a3a2a;
+  --green-accent: #22c55e;
+  --surface: #ffffff;
+  --border: #e2e8f0;
 }
 
 body {
-  background: var(--bg);
-  color: #e2e8f0;
+  background: #f8fafc;
+  color: #0f172a;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
 }
@@ -19,8 +20,8 @@ body {
 
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; }
-::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.2); }
+::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.15); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(0,0,0,0.25); }
 
 /* ─── Print / PDF export ──────────────────────────────────── */
 @media print {
