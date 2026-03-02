@@ -1,4 +1,5 @@
 "use client";
+import { useRef, useState, useEffect } from "react";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, AreaChart, Area, Cell,
@@ -11,7 +12,18 @@ const TYPE_LABELS = {
   [COL_TYPES.DATE]:         "Date",
   [COL_TYPES.LIKERT_NUM]:   "Likert",
   [COL_TYPES.LIKERT_TEXT]:  "Likert",
-  [COL_TYPES.TEXT]:         "Text",
+  [COL_TYPES.TEXT]:         "Free text",
+  [COL_TYPES.MULTI_SELECT]: "Multi-select",
+};
+
+// More descriptive labels for the dropdown menu
+const TYPE_MENU_LABELS = {
+  [COL_TYPES.CATEGORICAL]:  "Categorical",
+  [COL_TYPES.NUMERIC]:      "Numeric",
+  [COL_TYPES.DATE]:         "Date / time",
+  [COL_TYPES.LIKERT_NUM]:   "Likert (numeric)",
+  [COL_TYPES.LIKERT_TEXT]:  "Likert (text)",
+  [COL_TYPES.TEXT]:         "Free text",
   [COL_TYPES.MULTI_SELECT]: "Multi-select",
 };
 
@@ -23,6 +35,16 @@ const TYPE_BADGE = {
   [COL_TYPES.LIKERT_TEXT]:  "bg-amber-500/20 text-amber-300",
   [COL_TYPES.TEXT]:         "bg-rose-500/20 text-rose-300",
   [COL_TYPES.MULTI_SELECT]: "bg-emerald-500/20 text-emerald-300",
+};
+
+const TYPE_DOTS = {
+  [COL_TYPES.CATEGORICAL]:  "bg-indigo-400",
+  [COL_TYPES.NUMERIC]:      "bg-violet-400",
+  [COL_TYPES.DATE]:         "bg-cyan-400",
+  [COL_TYPES.LIKERT_NUM]:   "bg-amber-400",
+  [COL_TYPES.LIKERT_TEXT]:  "bg-amber-400",
+  [COL_TYPES.TEXT]:         "bg-rose-400",
+  [COL_TYPES.MULTI_SELECT]: "bg-emerald-400",
 };
 
 const CAT_PALETTE = [
@@ -184,21 +206,78 @@ function TextChart({ column }) {
   );
 }
 
+function TypeDropdown({ type, onTypeChange }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+
+  useEffect(() => {
+    if (!open) return;
+    function handleClick(e) {
+      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
+    }
+    document.addEventListener("mousedown", handleClick);
+    return () => document.removeEventListener("mousedown", handleClick);
+  }, [open]);
+
+  return (
+    <div ref={ref} className="relative shrink-0 distill-no-print">
+      <button
+        onClick={() => setOpen((o) => !o)}
+        title="Change column type"
+        className={`
+          text-[10px] px-2 py-0.5 rounded-full font-medium cursor-pointer
+          hover:opacity-80 transition-opacity
+          ${TYPE_BADGE[type] || "bg-gray-500/20 text-gray-300"}
+        `}
+      >
+        {TYPE_LABELS[type] || type}
+        <span className="ml-1 opacity-60">▾</span>
+      </button>
+
+      {open && (
+        <div className="absolute right-0 top-full mt-1 z-50 bg-[#1e1e36] border border-white/10 rounded-xl shadow-2xl py-1.5 min-w-[160px]">
+          {Object.entries(TYPE_MENU_LABELS).map(([t, label]) => (
+            <button
+              key={t}
+              onClick={() => { onTypeChange(t); setOpen(false); }}
+              className={`
+                w-full text-left px-3 py-1.5 text-xs transition-colors flex items-center gap-2
+                ${t === type
+                  ? "text-white bg-white/5"
+                  : "text-slate-400 hover:text-white hover:bg-white/5"
+                }
+              `}
+            >
+              <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${TYPE_DOTS[t] || "bg-gray-400"}`} />
+              {label}
+              {t === type && <span className="ml-auto text-indigo-400 text-[10px]">✓</span>}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function ColumnCard({ column, onTypeChange }) {
   const { name, type, totalCount, emptyCount, totalRows, chartData } = column;
   const completeness = totalRows > 0 ? Math.round((totalCount / totalRows) * 100) : 100;
   const hasData = chartData && chartData.length > 0;
 
   return (
-    <div className="bg-[#16162a] border border-white/5 rounded-2xl p-5 hover:border-white/10 transition-colors flex flex-col">
+    <div className="distill-col-card bg-[#16162a] border border-white/5 rounded-2xl p-5 hover:border-white/10 transition-colors flex flex-col">
       {/* Header */}
       <div className="flex items-start justify-between gap-2 mb-3">
         <h3 className="text-sm font-semibold text-white leading-snug flex-1 min-w-0 truncate" title={name}>
           {name}
         </h3>
-        <span className={`text-[10px] px-2 py-0.5 rounded-full shrink-0 font-medium ${TYPE_BADGE[type] || "bg-gray-500/20 text-gray-300"}`}>
-          {TYPE_LABELS[type] || type}
-        </span>
+        {onTypeChange ? (
+          <TypeDropdown type={type} onTypeChange={onTypeChange} />
+        ) : (
+          <span className={`text-[10px] px-2 py-0.5 rounded-full shrink-0 font-medium ${TYPE_BADGE[type] || "bg-gray-500/20 text-gray-300"}`}>
+            {TYPE_LABELS[type] || type}
+          </span>
+        )}
       </div>
 
       {/* Meta */}

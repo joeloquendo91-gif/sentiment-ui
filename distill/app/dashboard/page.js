@@ -34,6 +34,9 @@ export default function Dashboard() {
   const [shareUrl, setShareUrl] = useState(null);
   const [sharing, setSharing] = useState(false);
 
+  // PDF export
+  const [exporting, setExporting] = useState(false);
+
   // Auth / tier
   const [user, setUser] = useState(null);
   const [userTier, setUserTier] = useState("free");
@@ -178,6 +181,20 @@ export default function Dashboard() {
     }
   }
 
+  function handleExportPDF() {
+    if (userTier === "free") {
+      setTierGateFeature("PDF export");
+      setShowTierGate(true);
+      return;
+    }
+    setExporting(true);
+    // Small delay so the exporting state renders (hides the button spinner text) before print dialog
+    setTimeout(() => {
+      window.print();
+      setExporting(false);
+    }, 50);
+  }
+
   async function shareDashboard() {
     if (!user) { setShowAuth(true); return; }
     if (userTier === "free") { setTierGateFeature("shareable dashboards"); setShowTierGate(true); return; }
@@ -226,7 +243,7 @@ export default function Dashboard() {
           Distill
         </a>
 
-        <div className="flex items-center gap-2 flex-wrap justify-end">
+        <div className="distill-no-print flex items-center gap-2 flex-wrap justify-end">
           {csvData && (
             <>
               <button
@@ -250,6 +267,14 @@ export default function Dashboard() {
                 {sharing ? "…" : copied ? "✓ Copied!" : "↑ Share"}
                 {userTier === "free" && !copied && <span className="opacity-50">PRO</span>}
               </button>
+              <button
+                onClick={handleExportPDF}
+                disabled={exporting}
+                className="flex items-center gap-1.5 px-3 py-2 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-xs font-medium transition-colors disabled:opacity-50"
+              >
+                {exporting ? "…" : "↓ PDF"}
+                {userTier === "free" && <span className="opacity-50 ml-1">PRO</span>}
+              </button>
             </>
           )}
           {user ? (
@@ -271,6 +296,26 @@ export default function Dashboard() {
       </nav>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+        {/* Print-only header — hidden on screen, shown during PDF export */}
+        {csvData && (
+          <div
+            className="distill-print-only hidden items-center justify-between mb-6 pb-4"
+            style={{ borderBottom: "1px solid rgba(255,255,255,0.1)" }}
+          >
+            <div>
+              <div className="text-lg font-bold text-white">
+                {fileName.replace(/\.(csv|tsv|txt)$/i, "")}
+              </div>
+              <div className="text-sm text-slate-400 mt-0.5">
+                {filteredRows.length.toLocaleString()} of {csvData.rowCount.toLocaleString()} rows
+                &nbsp;·&nbsp; {csvData.headers.length} columns
+                {activeFilterCount > 0 && ` · ${activeFilterCount} filter${activeFilterCount > 1 ? "s" : ""} active`}
+              </div>
+            </div>
+            <div className="text-sm font-semibold text-indigo-300">Distill</div>
+          </div>
+        )}
+
         {!csvData ? (
           /* Upload view */
           <div className="flex flex-col items-center justify-center min-h-[65vh]">
@@ -309,7 +354,7 @@ export default function Dashboard() {
               </div>
               <button
                 onClick={() => { setCsvData(null); setNarrative(null); setShareUrl(null); setFilters({}); }}
-                className="text-xs text-slate-500 hover:text-slate-300 shrink-0"
+                className="distill-no-print text-xs text-slate-500 hover:text-slate-300 shrink-0"
               >
                 ↑ Upload new file
               </button>
@@ -323,29 +368,33 @@ export default function Dashboard() {
 
             {/* Filter bar */}
             {filterableColumns.length > 0 && (
-              <FilterBar
-                columns={filterableColumns}
-                filters={filters}
-                onFilterChange={updateFilter}
-                onClear={() => setFilters({})}
-              />
+              <div className="distill-no-print">
+                <FilterBar
+                  columns={filterableColumns}
+                  filters={filters}
+                  onFilterChange={updateFilter}
+                  onClear={() => setFilters({})}
+                />
+              </div>
             )}
 
             {/* Narrative panel */}
             {narrative && (
-              <NarrativePanel narrative={narrative} onClose={() => setNarrative(null)} />
+              <div className="distill-narrative">
+                <NarrativePanel narrative={narrative} onClose={() => setNarrative(null)} />
+              </div>
             )}
 
             {/* Column grid */}
             {filteredRows.length === 0 ? (
-              <div className="text-center py-20 text-slate-500">
+              <div className="distill-no-print text-center py-20 text-slate-500">
                 No rows match the current filters.
                 <button onClick={() => setFilters({})} className="block mx-auto mt-2 text-indigo-400 text-sm hover:text-indigo-300">
                   Clear filters
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+              <div className="distill-col-grid grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                 {columns.map((col) => (
                   <ColumnCard
                     key={col.name}

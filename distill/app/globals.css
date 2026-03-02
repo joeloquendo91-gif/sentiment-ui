@@ -21,3 +21,46 @@ body {
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; }
 ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.2); }
+
+/* ─── Print / PDF export ──────────────────────────────────── */
+@media print {
+  /* Preserve dark backgrounds and colors */
+  html {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  @page {
+    margin: 0.5in;
+    size: letter landscape;
+  }
+
+  /* Hide everything marked no-print */
+  .distill-no-print {
+    display: none !important;
+  }
+
+  /* Show print-only elements */
+  .distill-print-only {
+    display: flex !important;
+  }
+
+  /* Column grid: 2 columns for print */
+  .distill-col-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 14px !important;
+  }
+
+  /* Cards: never split across pages */
+  .distill-col-card {
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  /* Narrative panel: keep together */
+  .distill-narrative {
+    page-break-inside: avoid;
+    break-inside: avoid;
+    margin-bottom: 20px !important;
+  }
+}
