@@ -17,20 +17,30 @@ export async function POST(request) {
     const { data: { user }, error: authError } = await supabase.auth.getUser(token);
     if (authError || !user) return Response.json({ error: "Unauthorized" }, { status: 401 });
 
-    const { data: tierData } = await supabase
-      .from("user_tiers")
-      .select("tier, shares_created")
-      .eq("user_id", user.id)
-      .single();
+    // DEV_TIER bypasses Supabase tier lookup for local testing
+    const DEV_TIER = process.env.DEV_TIER || null;
+    let tier = "free";
+    let sharesUsed = 0;
 
-    const tier = tierData?.tier || "free";
+    if (DEV_TIER) {
+      tier = DEV_TIER;
+    } else {
+      const { data: tierData } = await supabase
+        .from("user_tiers")
+        .select("tier, shares_created")
+        .eq("user_id", user.id)
+        .single();
+
+      tier = tierData?.tier || "free";
+      sharesUsed = tierData?.shares_created || 0;
+    }
+
     if (tier === "free") {
       return Response.json({ error: "Shareable dashboards require a Pro or Agency plan." }, { status: 403 });
     }
 
     const sharesLimit = tier === "pro" ? 25 : Infinity;
-    const sharesUsed = tierData?.shares_created || 0;
-    if (sharesUsed >= sharesLimit) {
+    if (!DEV_TIER && sharesUsed >= sharesLimit) {
       return Response.json({ error: "Share limit reached. Upgrade to Agency for unlimited shares." }, { status: 429 });
     }
 
@@ -51,10 +61,12 @@ export async function POST(request) {
 
     if (error) throw error;
 
-    await supabase
-      .from("user_tiers")
-      .update({ shares_created: sharesUsed + 1 })
-      .eq("user_id", user.id);
+    if (!DEV_TIER) {
+      await supabase
+        .from("user_tiers")
+        .update({ shares_created: sharesUsed + 1 })
+        .eq("user_id", user.id);
+    }
 
     return Response.json({ id: data.id });
   } catch (err) {

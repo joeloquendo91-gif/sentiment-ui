@@ -39,7 +39,8 @@ export default function Dashboard() {
 
   // Auth / tier
   const [user, setUser] = useState(null);
-  const [userTier, setUserTier] = useState("free");
+  const DEV_TIER = process.env.NEXT_PUBLIC_DEV_TIER || null;
+  const [userTier, setUserTier] = useState(DEV_TIER || "free");
   const [showTierGate, setShowTierGate] = useState(false);
   const [tierGateFeature, setTierGateFeature] = useState("");
   const [showAuth, setShowAuth] = useState(false);
@@ -51,12 +52,13 @@ export default function Dashboard() {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_, session) => {
       setUser(session?.user ?? null);
       if (session?.user) fetchTier(session.user.id);
-      else setUserTier("free");
+      else setUserTier(DEV_TIER || "free");
     });
     return () => subscription.unsubscribe();
   }, []);
 
   async function fetchTier(userId) {
+    if (DEV_TIER) { setUserTier(DEV_TIER); return; }
     const { data } = await supabase
       .from("user_tiers")
       .select("tier")

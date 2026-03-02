@@ -21,22 +21,31 @@ export async function POST(request) {
     const { data: { user }, error: authError } = await supabase.auth.getUser(token);
     if (authError || !user) return Response.json({ error: "Unauthorized" }, { status: 401 });
 
-    // Check tier
-    const { data: tierData } = await supabase
-      .from("user_tiers")
-      .select("tier, ai_calls_this_month, ai_calls_reset_at")
-      .eq("user_id", user.id)
-      .single();
+    // Check tier — DEV_TIER bypasses Supabase lookup for local testing
+    const DEV_TIER = process.env.DEV_TIER || null;
+    let tier = "free";
+    let callCount = 0;
 
-    const tier = tierData?.tier || "free";
+    if (DEV_TIER) {
+      tier = DEV_TIER;
+    } else {
+      const { data: tierData } = await supabase
+        .from("user_tiers")
+        .select("tier, ai_calls_this_month, ai_calls_reset_at")
+        .eq("user_id", user.id)
+        .single();
+
+      tier = tierData?.tier || "free";
+      const resetDate = tierData?.ai_calls_reset_at ? new Date(tierData.ai_calls_reset_at) : null;
+      callCount = resetDate && new Date() > resetDate ? 0 : (tierData?.ai_calls_this_month || 0);
+    }
+
     if (tier === "free") {
       return Response.json({ error: "AI Narrative requires a Pro or Agency plan." }, { status: 403 });
     }
 
     const limits = { pro: 50, agency: 200 };
-    const resetDate = tierData?.ai_calls_reset_at ? new Date(tierData.ai_calls_reset_at) : null;
-    const callCount = resetDate && new Date() > resetDate ? 0 : (tierData?.ai_calls_this_month || 0);
-    if (callCount >= (limits[tier] || 50)) {
+    if (!DEV_TIER && callCount >= (limits[tier] || 50)) {
       return Response.json({ error: "Monthly AI narrative limit reached." }, { status: 429 });
     }
 
@@ -81,14 +90,16 @@ Write in plain prose paragraphs. No headers, no bullet points. Write as if prese
 
     const narrative = message.content[0].text;
 
-    // Increment usage counter
-    await supabase
-      .from("user_tiers")
-      .update({
-        ai_calls_this_month: callCount + 1,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("user_id", user.id);
+    // Increment usage counter (skipped in dev mode)
+    if (!DEV_TIER) {
+      await supabase
+        .from("user_tiers")
+        .update({
+          ai_calls_this_month: callCount + 1,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("user_id", user.id);
+    }
 
     return Response.json({ narrative });
   } catch (err) {
